@@ -38,8 +38,9 @@ the [dataset audit](dataset_audit.md):
 - **Severe imbalance:** ~64% BCS 5; groups are ideal 69.0% / overweight 21.8%
   / obese 6.0% / underweight 3.2%.
 
-**Split:** stratified (on group) train/val/test = 70/15/15 built from the
-10k scored cat images. Metrics below are on the held-out **test** split.
+**Split:** stratified (on group) train/val/test = 7,000 / 1,500 / 1,500
+(70/15/15, `seed=42`) built from the 10k scored cat images. Metrics below are on
+the held-out **test** split (n = 1,500).
 
 ## Metrics (held-out test split)
 
@@ -55,20 +56,20 @@ python -m src.evaluate --bundle models/baseline_clip.joblib \
 
 | Metric | Value |
 |--------|-------|
-| MAE | _{{MAE}}_ |
-| RMSE | _{{RMSE}}_ |
-| within-1-score accuracy | _{{WITHIN1}}_ |
+| MAE | _0.66_ |
+| RMSE | _0.90_ |
+| within-1-score accuracy | _0.90 (90%)_ |
 
 ### Grouped classification (4 ordinal groups)
 
 | Metric | Value |
 |--------|-------|
-| macro-F1 | _{{MACRO_F1}}_ |
-| balanced accuracy | _{{BAL_ACC}}_ |
-| recall — underweight | _{{R_UNDER}}_ |
-| recall — ideal | _{{R_IDEAL}}_ |
-| recall — overweight | _{{R_OVER}}_ |
-| recall — obese | _{{R_OBESE}}_ |
+| macro-F1 | _0.42_ |
+| balanced accuracy | _0.49_ |
+| recall — underweight | _0.38_ |
+| recall — ideal | _0.66_ |
+| recall — overweight | _0.50_ |
+| recall — obese | _0.42_ |
 
 Confusion matrix (row-normalized) is plotted in
 `notebooks/03_evaluation.ipynb`.
@@ -77,19 +78,30 @@ Confusion matrix (row-normalized) is plotted in
 
 | Metric | Value |
 |--------|-------|
-| quadratic weighted kappa | _{{QWK}}_ |
+| quadratic weighted kappa | _0.55_ |
 
 ### Uncertainty
 
 | Metric | Value |
 |--------|-------|
-| expected calibration error (ECE) | _{{ECE}}_ |
-| mean predictive confidence | _{{MEAN_CONF}}_ |
+| expected calibration error (ECE) | _0.18_ |
+| mean predictive confidence | _0.79_ |
 
 The confidence-vs-error and rejection (risk-coverage) curves in
 `notebooks/03_evaluation.ipynb` show that error rises with predictive entropy
 and that retaining only confident predictions lowers risk — i.e. the
 uncertainty signal is informative and the reject option removes real errors.
+
+### How to read these numbers
+
+The high within-1 accuracy (90%) is largely a consequence of the label
+distribution: most cats are near BCS 5, so a model that stays in the middle is
+rarely off by more than one point. The honest headline is the **macro** view —
+macro-F1 0.42 / balanced accuracy 0.49 across four groups (chance = 0.25) and
+QWK 0.55 — which shows real but limited ordinal skill that degrades on the rare
+`underweight`/`obese` tails (recall 0.38 / 0.42). This is the expected outcome
+of weak labels plus severe imbalance, and it is exactly why the model ships with
+a reject option and the disclaimer below rather than as a diagnostic.
 
 ## Uncertainty & the reject option
 

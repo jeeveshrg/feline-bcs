@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import streamlit as st
 
 # Make `src` importable when run via `streamlit run app/streamlit_app.py`
@@ -106,7 +107,19 @@ def main():
 
         st.subheader("Group probabilities")
         probs = result["group_probabilities"]
-        st.bar_chart({"probability": {g: probs[g] for g in GROUP_NAMES}})
+        top = result["bcs_group"]
+        fig, ax = plt.subplots(figsize=(6, 2.4))
+        vals = [probs[g] for g in GROUP_NAMES]
+        colors = ["#E45756" if g == top else "#C9D3DE" for g in GROUP_NAMES]
+        bars = ax.barh(GROUP_NAMES[::-1], vals[::-1], color=colors[::-1])
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("probability")
+        for spine in ["top", "right"]:
+            ax.spines[spine].set_visible(False)
+        for g, v in zip(GROUP_NAMES[::-1], vals[::-1]):
+            ax.text(v + 0.01, g, f"{v:.0%}", va="center", fontsize=9)
+        fig.tight_layout()
+        st.pyplot(fig)
 
         st.caption(
             f"Uncertainty (normalized entropy): {result['uncertainty_entropy']:.2f}  ·  "
