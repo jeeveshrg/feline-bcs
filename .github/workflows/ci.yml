@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: lint + import smoke
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Python setup
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      # 2. Install project dependencies + lint tool
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      # 3. Lint / static import check (undefined names, unused imports, syntax)
+      - name: Lint (ruff)
+        run: ruff check src app --select F,E9
+
+      # 4. felinebcs_predict import smoke test (no model artifacts loaded)
+      - name: Import smoke - felinebcs_predict
+        run: PYTHONPATH=src python -c "import felinebcs_predict; print('felinebcs_predict import OK')"
+
+      # 5. Gradio app import smoke test (model is lazy-loaded, so no models.tar.gz,
+      #    no parquet, and no .npz feature cache are required to import it)
+      - name: Import smoke - app
+        run: |
+          cd app
+          PYTHONPATH="$GITHUB_WORKSPACE/src" python -c "import app; print('app import OK')"
+
+# Note: CI intentionally does NOT download the full Hugging Face dataset, does not
+# require models.tar.gz / parquet / .npz caches, and never runs training. It only
+# verifies that the code lints and imports cleanly.
