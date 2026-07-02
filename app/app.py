@@ -6,10 +6,20 @@ NON-DIAGNOSTIC. Educational tool built on weak (vision-LLM) labels. Not a substi
 for veterinary examination.
 """
 import gradio as gr
-import numpy as np
-from felinebcs_predict import FelineBCS
 
-MODEL = FelineBCS()
+# The model (frozen CLIP backbone + trained heads) is loaded lazily on first
+# prediction so this module can be imported without the model artifacts present
+# (e.g. in CI import smoke tests). It is warmed at launch in __main__ below.
+_MODEL = None
+
+
+def get_model():
+    global _MODEL
+    if _MODEL is None:
+        from felinebcs_predict import FelineBCS
+        _MODEL = FelineBCS()
+    return _MODEL
+
 
 BCS_DESC = {
     1: "Emaciated — ribs/spine/pelvis visible, no fat, severe waist tuck.",
@@ -35,7 +45,7 @@ DISCLAIMER = """
 def analyze(img):
     if img is None:
         return "Please upload an image.", {}, ""
-    r = MODEL.predict(img)
+    r = get_model().predict(img)
     bcs = r["bcs"]; rd = r["bcs_rounded"]
     # headline
     head = f"## Estimated BCS: **{bcs} / 9**  →  {r['group']}\n\n*{BCS_DESC[rd]}*"
@@ -77,4 +87,5 @@ with gr.Blocks(title="FelineBCS") as demo:
     gr.Markdown(DISCLAIMER)
 
 if __name__ == "__main__":
+    get_model()  # warm the model before serving
     demo.launch(server_name="0.0.0.0", server_port=7860)
