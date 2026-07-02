@@ -41,5 +41,26 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE/src" python -c "import app; print('app import OK')"
 
 # Note: CI intentionally does NOT download the full Hugging Face dataset, does not
-# require models.tar.gz / parquet / .npz caches, and never runs training. It only
-# verifies that the code lints and imports cleanly.
+# require models.tar.gz / parquet / .npz caches, never runs training, and never
+# calls Hugging Face services. It verifies Python imports/lint and the web build.
+
+  web:
+    name: web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: |
+          cd web
+          npm install
+
+      - name: Build web
+        run: |
+          cd web
+          npm run build

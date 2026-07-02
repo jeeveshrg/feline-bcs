@@ -21,6 +21,16 @@ def get_model():
     return _MODEL
 
 
+def model_unavailable_message(exc):
+    return (
+        "## Model artifacts unavailable\n\n"
+        f"{exc}\n\n"
+        "For deployment, provide the trained head files in `./models/` or set "
+        "`FELINEBCS_MODEL_DIR` to the artifact directory. This app is still a "
+        "non-diagnostic research tool and is not veterinary advice."
+    )
+
+
 BCS_DESC = {
     1: "Emaciated — ribs/spine/pelvis visible, no fat, severe waist tuck.",
     2: "Very thin — bones easily felt, minimal fat.",
@@ -44,8 +54,11 @@ DISCLAIMER = """
 
 def analyze(img):
     if img is None:
-        return "Please upload an image.", {}, ""
-    r = get_model().predict(img)
+        return "Please upload an image.", {}, "", {}
+    try:
+        r = get_model().predict(img)
+    except Exception as exc:
+        return model_unavailable_message(exc), {}, "", {"error": str(exc)}
     bcs = r["bcs"]; rd = r["bcs_rounded"]
     # headline
     head = f"## Estimated BCS: **{bcs} / 9**  →  {r['group']}\n\n*{BCS_DESC[rd]}*"
@@ -68,7 +81,20 @@ def analyze(img):
               f"- **4-way classifier:** {r['group_clf']} (confidence {r['group_clf_conf']:.0%}, "
               f"{'agrees' if r['group_agree'] else 'disagrees'})\n"
               f"- **Disagreement:** {r['disagreement']}  |  **TTA std:** {r['tta_std']}")
-    return head + "\n\n" + warn_md, probs, detail
+    api_result = {
+        "bcs": r["bcs"],
+        "bcs_rounded": r["bcs_rounded"],
+        "group": r["group"],
+        "group_classifier": r["group_clf"],
+        "group_classifier_confidence": r["group_clf_conf"],
+        "group_agree": r["group_agree"],
+        "classifier_expected": r["classifier_expected"],
+        "tta_std": r["tta_std"],
+        "disagreement": r["disagreement"],
+        "reject": r["reject"],
+        "prob9": r["prob9"],
+    }
+    return head + "\n\n" + warn_md, probs, detail, api_result
 
 with gr.Blocks(title="FelineBCS") as demo:
     gr.Markdown("# 🐾 FelineBCS — Cat/Dog Body Condition Score Estimator")
@@ -82,10 +108,10 @@ with gr.Blocks(title="FelineBCS") as demo:
             out_head = gr.Markdown()
             out_prob = gr.Label(label="Score distribution (9-way classifier)", num_top_classes=5)
             out_detail = gr.Markdown()
-    btn.click(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail])
-    inp.change(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail])
+            out_api = gr.JSON(visible=False)
+    btn.click(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail, out_api], api_name="analyze")
+    inp.change(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail, out_api], api_name=False)
     gr.Markdown(DISCLAIMER)
 
 if __name__ == "__main__":
-    get_model()  # warm the model before serving
     demo.launch(server_name="0.0.0.0", server_port=7860)

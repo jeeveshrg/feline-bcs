@@ -196,20 +196,38 @@ PYTHONPATH=src python app/app.py
 
 See `model_card.md` for intended use, limitations, and the full failure-case catalogue.
 
-## Website (CatBCS)
+## 6. Deployment
 
-A minimal marketing/demo site lives in [`web/`](web/) — a Next.js app intended
-for Vercel. Public product name **CatBCS**; the frontend is designed to call a
-separate inference backend (`NEXT_PUBLIC_INFERENCE_API_URL`) rather than run the
-model in Vercel. Recommended domains:
+FelineBCS is deployed as two separate pieces:
 
-- primary: **catbcs.app**
-- backup: **catbcs.ai**
-- backup: **felinebcs.com**
+- **Hugging Face Space**: runs the Gradio app and handles model inference.
+- **Vercel website**: hosts the public **CatBCS** frontend and calls the Space API.
+
+Placeholders:
+
+- Website: `https://catbcs.app`
+- Hugging Face Space: `https://huggingface.co/spaces/YOUR_USERNAME/catbcs`
+
+Deployment files and exact setup steps live in [`docs/deployment.md`](docs/deployment.md).
+
+### Local CatBCS web app
+
+```bash
+cd web
+npm install
+cp .env.example .env.local
+# edit NEXT_PUBLIC_GRADIO_SPACE
+npm run dev
+```
+
+The Vercel app reads `NEXT_PUBLIC_GRADIO_SPACE=YOUR_USERNAME/catbcs` and calls
+the Hugging Face Space with `@gradio/client`. It does **not** download the full
+dataset, run training, or load model artifacts in Vercel.
 
 ## Links
 
 - Model card: [`model_card.md`](model_card.md)
+- Deployment guide: [`docs/deployment.md`](docs/deployment.md)
 - Release checklist: [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md)
 - Source dataset: [`vhboyr/cat_bcs_10k`](https://huggingface.co/datasets/vhboyr/cat_bcs_10k)
 

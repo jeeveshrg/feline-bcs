@@ -1,0 +1,9 @@
+gradio
+joblib
+numpy
+open-clip-torch
+pandas
+Pillow
+scikit-learn
+torch
+torchvision

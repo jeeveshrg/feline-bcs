@@ -17,6 +17,7 @@ venv/
 *.pth
 *.onnx
 *.ckpt
+models/
 data/
 artifacts/models/
 artifacts/cache/

@@ -58,11 +58,11 @@ export function UploadCard() {
         <ResultCard result={result} />
       ) : (
         <div className="card placeholder">
-          <p>Your prediction will appear here.</p>
+          <p><strong>Your prediction will appear here.</strong></p>
           <p className="muted">
-            CatBCS estimates a 9-point body-condition score with an
-            uncertainty-based reject option. It is a research/triage aid — see the
-            disclaimer below.
+            CatBCS calls the configured Hugging Face Space and returns the
+            FelineBCS score, classifier distribution, and reject flag. It does not
+            run model inference in Vercel.
           </p>
         </div>
       )}
