@@ -111,7 +111,7 @@ def main():
         fig, ax = plt.subplots(figsize=(6, 2.4))
         vals = [probs[g] for g in GROUP_NAMES]
         colors = ["#E45756" if g == top else "#C9D3DE" for g in GROUP_NAMES]
-        bars = ax.barh(GROUP_NAMES[::-1], vals[::-1], color=colors[::-1])
+        ax.barh(GROUP_NAMES[::-1], vals[::-1], color=colors[::-1])
         ax.set_xlim(0, 1)
         ax.set_xlabel("probability")
         for spine in ["top", "right"]:

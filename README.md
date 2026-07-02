@@ -1,5 +1,7 @@
 # FelineBCS: Weakly Supervised Body Condition Scoring for Cats
 
+[![CI](https://github.com/jeeveshrg/feline-bcs/actions/workflows/ci.yml/badge.svg)](https://github.com/jeeveshrg/feline-bcs/actions/workflows/ci.yml)
+
 A computer vision research project for estimating feline body-condition score
 from images using weak labels, uncertainty estimation, and responsible-use
 safeguards.
@@ -131,12 +133,40 @@ python -m src.predict path/to/cat.jpg
 streamlit run app/streamlit_app.py
 ```
 
+## Artifacts & reproducibility
+
+Large, regenerable artifacts are **not** committed (see `.gitignore`) — the
+repo stays small and every artifact is reproducible from the steps above:
+
+| Artifact | Where it comes from | In git? |
+|----------|--------------------|---------|
+| Raw dataset + images (`data/cat_bcs_10k/`) | `download_dataset()` → Hugging Face `snapshot_download` | ❌ ignored |
+| CLIP embedding cache (`models/clip_embeddings.npz`) | first `python -m src.train` run | ❌ ignored |
+| Trained model bundle (`models/baseline_clip.joblib`) | `python -m src.train` | ❌ ignored |
+| `data/processed_metadata.csv` | `notebook 01` / `build_processed_metadata` | ✅ committed (small, auditable) |
+| Distribution plots + demo screenshot (`assets/`) | `notebook 01` / the demo | ✅ committed |
+
+No `models.tar.gz`, parquet, or `.npz` cache is required to run the smoke tests
+or read the results — CI uses tiny synthetic fixtures and never downloads the
+dataset or trains a model.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push/PR: Python setup → lightweight
+install (`requirements-ci.txt`, no torch/HF) → `ruff` lint → `pytest` smoke
+tests (module imports, the prediction class on a synthetic bundle with a stubbed
+CLIP embedder, the Streamlit app import, and notebook validity/parse). It does
+**not** run full training or download the dataset.
+
 ## Repository layout
 
 ```
 feline-bcs/
 ├── README.md
-├── requirements.txt
+├── requirements.txt          # full deps (training / eval / demo)
+├── requirements-ci.txt       # lightweight deps for CI smoke tests
+├── .github/workflows/ci.yml  # lint + smoke tests
+├── tests/test_smoke.py       # synthetic-fixture smoke tests
 ├── data/                     # README + processed_metadata.csv (raw data gitignored)
 ├── notebooks/
 │   ├── 01_dataset_audit.ipynb

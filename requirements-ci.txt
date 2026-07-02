@@ -1,0 +1,17 @@
+# Lightweight dependency set for CI smoke tests only.
+#
+# Deliberately excludes torch / transformers / huggingface_hub / datasets:
+# the smoke tests stub the CLIP embedder and never download the dataset or
+# require trained model artifacts. Use requirements.txt for real training,
+# evaluation, and the demo.
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+scipy>=1.10
+pillow>=10.0
+matplotlib>=3.7
+joblib>=1.3
+streamlit>=1.34
+nbformat>=5.9
+pytest>=7.4
+ruff>=0.4
