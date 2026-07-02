@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.DS_Store
+
+# Data / artifacts
+*.tar.gz
+*.zip
+*.parquet
+*.npz
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.ckpt
+data/
+artifacts/models/
+artifacts/cache/
+
+# Notebooks
+.ipynb_checkpoints/

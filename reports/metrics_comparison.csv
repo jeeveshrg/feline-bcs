@@ -1,0 +1,6 @@
+model,head,mae,within_1,qwk,grouped_macro_f1,ece,notes
+CLIP ViT-B/32,regressor,0.83,0.82,0.879,,,production model
+ConvNeXt-Tiny,regressor,0.83,0.84,0.868,,,
+EfficientNet-B0,regressor,0.84,0.86,0.865,,,
+ConvNeXt-Tiny,4-way classifier,,,,0.60,,
+CLIP ViT-B/32,9-way classifier,1.29,0.65,0.774,,0.31-0.35,over-confident classifier family
