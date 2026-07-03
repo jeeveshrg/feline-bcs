@@ -4,6 +4,7 @@ numpy
 open-clip-torch
 pandas
 Pillow
+pillow-heif
 scikit-learn
 torch
 torchvision

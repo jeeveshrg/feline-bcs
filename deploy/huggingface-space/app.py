@@ -7,6 +7,13 @@ for veterinary examination.
 """
 import gradio as gr
 
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except Exception:
+    pass
+
 # The model (frozen CLIP backbone + trained heads) is loaded lazily on first
 # prediction so this module can be imported without the model artifacts present
 # (e.g. in CI import smoke tests). It is warmed at launch in __main__ below.
