@@ -41,6 +41,13 @@ The Vercel app must not download datasets, run training, or load model artifacts
 If artifacts are missing, the Space starts and shows a clear unavailable-model
 message when inference is requested.
 
+Current Space:
+
+```text
+https://huggingface.co/spaces/jeeveshrg/catbcs
+NEXT_PUBLIC_GRADIO_SPACE=jeeveshrg/catbcs
+```
+
 ## Vercel Website
 
 1. Import the GitHub repository in Vercel.
@@ -66,6 +73,15 @@ message when inference is requested.
 
 The Vercel frontend uses `@gradio/client` and does not run FelineBCS inference
 locally.
+
+Current Vercel deployment:
+
+```text
+https://catbcs.vercel.app
+```
+
+`catbcs.app` is attached to the Vercel project, but DNS must point to Vercel
+before it resolves publicly.
 
 ## Local Website Check
 
