@@ -99,7 +99,7 @@ def analyze(img):
         "tta_std": r["tta_std"],
         "disagreement": r["disagreement"],
         "reject": r["reject"],
-        "prob9": r["prob9"],
+        "prob9": {str(k): v for k, v in r["prob9"].items()},
     }
     return head + "\n\n" + warn_md, probs, detail, api_result
 
