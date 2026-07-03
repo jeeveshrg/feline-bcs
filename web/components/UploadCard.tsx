@@ -35,19 +35,28 @@ export function UploadCard() {
   return (
     <div className="upload-grid">
       <div className="card">
-        <label className="uploader">
-          <input type="file" accept="image/*" onChange={onSelect} />
+        <div className="uploader">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="Uploaded preview" className="preview" />
           ) : (
             <span className="uploader-hint">
-              <strong>Upload a cat photo</strong>
+              <strong>Add a cat photo</strong>
               <br />
-              Click to choose an image — a clear, side-on, full-body shot works best.
+              Clear, side-on, full-body shot works best.
             </span>
           )}
-        </label>
+        </div>
+        <div className="uploader-actions">
+          <label className="btn ghost">
+            Upload photo
+            <input type="file" accept="image/*" onChange={onSelect} />
+          </label>
+          <label className="btn ghost">
+            Take photo
+            <input type="file" accept="image/*" capture="environment" onChange={onSelect} />
+          </label>
+        </div>
         <button className="btn" onClick={onEstimate} disabled={!file || loading}>
           {loading ? "Estimating…" : "Estimate BCS"}
         </button>
@@ -59,11 +68,6 @@ export function UploadCard() {
       ) : (
         <div className="card placeholder">
           <p><strong>Your prediction will appear here.</strong></p>
-          <p className="muted">
-            CatBCS calls the configured Hugging Face Space and returns the
-            FelineBCS score, classifier distribution, and reject flag. It does not
-            run model inference in Vercel.
-          </p>
         </div>
       )}
     </div>

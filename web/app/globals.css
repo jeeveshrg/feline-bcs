@@ -252,18 +252,28 @@ h2 {
   border-radius: var(--radius);
   background: #fbfdfc;
   color: var(--muted);
-  cursor: pointer;
   padding: 18px;
   text-align: center;
-}
-
-.uploader input {
-  display: none;
 }
 
 .uploader-hint strong {
   color: var(--fg);
   font-size: 18px;
+}
+
+.uploader-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.uploader-actions .btn {
+  flex: 1;
+  margin-top: 0;
+}
+
+.uploader-actions input {
+  display: none;
 }
 
 .preview {
