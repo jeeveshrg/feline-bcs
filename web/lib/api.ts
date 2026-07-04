@@ -1,6 +1,9 @@
-import { Client, handle_file, type client_return } from "@gradio/client";
-
-const GRADIO_SPACE = process.env.NEXT_PUBLIC_GRADIO_SPACE?.trim();
+const DEFAULT_GRADIO_SPACE = "jeeveshrg/catbcs";
+const configuredSpace = process.env.NEXT_PUBLIC_GRADIO_SPACE?.trim();
+const validSpacePattern = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/i;
+const GRADIO_SPACE =
+  configuredSpace && validSpacePattern.test(configuredSpace) ? configuredSpace : DEFAULT_GRADIO_SPACE;
+const GRADIO_SPACE_URL = process.env.NEXT_PUBLIC_GRADIO_SPACE_URL?.trim();
 const REJECT_THRESHOLD = 1.5;
 
 export type BcsGroup = "underweight" | "ideal" | "overweight" | "obese";
@@ -35,6 +38,7 @@ interface GradioPrediction {
 }
 
 type GradioAnalyzeData = [string, unknown, string, GradioPrediction];
+type GradioFileRef = Record<string, unknown>;
 
 export const GROUP_LABEL: Record<BcsGroup, string> = {
   underweight: "Underweight (BCS 1-3)",
@@ -42,8 +46,6 @@ export const GROUP_LABEL: Record<BcsGroup, string> = {
   overweight: "Overweight (BCS 6-7)",
   obese: "Obese (BCS 8-9)",
 };
-
-let clientPromise: Promise<client_return> | null = null;
 
 export function bcsToGroup(bcs: number): BcsGroup {
   const b = Math.round(bcs);
@@ -62,14 +64,9 @@ function groupFromLabel(label: string | undefined, bcs: number): BcsGroup {
   return bcsToGroup(bcs);
 }
 
-function getClient() {
-  if (!GRADIO_SPACE) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_GRADIO_SPACE. Set it to YOUR_USERNAME/catbcs before using live inference.",
-    );
-  }
-  clientPromise ??= Client.connect(GRADIO_SPACE);
-  return clientPromise;
+function spaceRootUrl(): string {
+  if (GRADIO_SPACE_URL) return GRADIO_SPACE_URL.replace(/\/$/, "");
+  return `https://${GRADIO_SPACE.replace("/", "-")}.hf.space`;
 }
 
 function normalizePrediction(data: GradioPrediction): Prediction {
@@ -100,13 +97,90 @@ function normalizePrediction(data: GradioPrediction): Prediction {
   };
 }
 
+function extractUploadedPath(payload: unknown): string {
+  if (Array.isArray(payload) && payload.length > 0) {
+    const first = payload[0];
+    if (typeof first === "string") return first;
+    if (Array.isArray(first) && typeof first[0] === "string") return first[0];
+    if (typeof first === "object" && first && "path" in first) {
+      return String((first as { path: string }).path);
+    }
+  }
+  throw new Error("The Hugging Face Space returned an invalid upload response.");
+}
+
+async function uploadToSpace(file: File): Promise<GradioFileRef> {
+  const form = new FormData();
+  form.append("files", file, file.name || "cat-photo.png");
+
+  const response = await fetch(`${spaceRootUrl()}/gradio_api/upload`, {
+    method: "POST",
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(`The Hugging Face Space upload failed (${response.status}).`);
+  }
+
+  const payload = (await response.json()) as unknown;
+  return { path: extractUploadedPath(payload), meta: { _type: "gradio.FileData" } };
+}
+
+function parseSsePayload(raw: string): unknown {
+  const lines = raw.split("\n");
+  let lastData: string | null = null;
+  let sawError = false;
+
+  for (const line of lines) {
+    if (line.startsWith("event: error")) {
+      sawError = true;
+    }
+    if (line.startsWith("data: ")) {
+      lastData = line.slice(6);
+    }
+  }
+
+  if (sawError) {
+    throw new Error("The Hugging Face Space returned an inference error.");
+  }
+  if (!lastData || lastData === "[DONE]") {
+    throw new Error("The Hugging Face Space returned an empty prediction.");
+  }
+  return JSON.parse(lastData);
+}
+
+async function callAnalyze(fileRef: GradioFileRef): Promise<GradioAnalyzeData> {
+  const root = spaceRootUrl();
+  const start = await fetch(`${root}/gradio_api/call/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data: [fileRef] }),
+  });
+  if (!start.ok) {
+    throw new Error(`The Hugging Face Space inference failed (${start.status}).`);
+  }
+
+  const started = (await start.json()) as { event_id?: string };
+  if (!started.event_id) {
+    throw new Error("The Hugging Face Space did not return an event id.");
+  }
+
+  const result = await fetch(`${root}/gradio_api/call/analyze/${started.event_id}`);
+  if (!result.ok) {
+    throw new Error(`The Hugging Face Space prediction fetch failed (${result.status}).`);
+  }
+
+  const payload = parseSsePayload(await result.text());
+  if (!Array.isArray(payload)) {
+    throw new Error("The Hugging Face Space returned an unexpected prediction payload.");
+  }
+  return payload as GradioAnalyzeData;
+}
+
 export async function predictBCS(file: File): Promise<Prediction> {
   try {
-    const client = await getClient();
-    const response = await client.predict<GradioAnalyzeData>("/analyze", {
-      img: handle_file(file),
-    });
-    const apiPayload = Array.isArray(response.data) ? response.data[3] : undefined;
+    const uploaded = await uploadToSpace(file);
+    const responseData = await callAnalyze(uploaded);
+    const apiPayload = responseData[3];
     if (!apiPayload || typeof apiPayload !== "object") {
       throw new Error("The Hugging Face Space did not return the expected API payload.");
     }

@@ -12,7 +12,6 @@ Public Next.js frontend for **CatBCS**, the deployable interface for the
 cd web
 npm install
 cp .env.example .env.local
-# edit NEXT_PUBLIC_GRADIO_SPACE
 npm run dev
 ```
 
@@ -20,11 +19,11 @@ The local site runs at `http://localhost:3000`.
 
 ## Inference backend
 
-The model is not run in the browser, in Next.js, or in Vercel. The frontend uses
-`@gradio/client` to call the configured Hugging Face Space:
+The model is not run in the browser, in Next.js, or in Vercel. The frontend calls
+the configured Hugging Face Space REST API:
 
 ```text
-NEXT_PUBLIC_GRADIO_SPACE=YOUR_USERNAME/catbcs
+NEXT_PUBLIC_GRADIO_SPACE=jeeveshrg/catbcs
 ```
 
 The Space should expose the `/analyze` Gradio API endpoint from `app.py`.
@@ -35,7 +34,6 @@ The Space should expose the `/analyze` Gradio API endpoint from `app.py`.
 2. Set **Root Directory** to `web`.
 3. Add `NEXT_PUBLIC_GRADIO_SPACE`.
 4. Deploy.
-5. Add the custom domain `catbcs.app` when DNS is ready.
 
 ## Structure
 
@@ -43,6 +41,6 @@ The Space should expose the `/analyze` Gradio API endpoint from `app.py`.
 web/
   app/            Next.js App Router page, layout, and global CSS
   components/     UploadCard and ResultCard
-  lib/api.ts      Gradio Space client
+  lib/api.ts      Gradio Space REST client
   public/         Lightweight public visual assets
 ```

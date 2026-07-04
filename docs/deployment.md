@@ -61,18 +61,13 @@ NEXT_PUBLIC_GRADIO_SPACE=jeeveshrg/catbcs
 4. Add the environment variable:
 
    ```text
-   NEXT_PUBLIC_GRADIO_SPACE=YOUR_USERNAME/catbcs
+   NEXT_PUBLIC_GRADIO_SPACE=jeeveshrg/catbcs
    ```
 
 5. Deploy.
-6. After DNS is ready, add the custom domain:
 
-   ```text
-   catbcs.app
-   ```
-
-The Vercel frontend uses `@gradio/client` and does not run FelineBCS inference
-locally.
+The Vercel frontend calls the Hugging Face Space REST API and does not run
+FelineBCS inference locally.
 
 Current Vercel deployment:
 
@@ -80,16 +75,12 @@ Current Vercel deployment:
 https://catbcs.vercel.app
 ```
 
-`catbcs.app` is attached to the Vercel project, but DNS must point to Vercel
-before it resolves publicly.
-
 ## Local Website Check
 
 ```bash
 cd web
 npm install
 cp .env.example .env.local
-# edit NEXT_PUBLIC_GRADIO_SPACE
 npm run dev
 ```
 

@@ -207,8 +207,7 @@ FelineBCS is deployed as two separate pieces:
 
 Deployment URLs:
 
-- Website: `https://catbcs.app` (DNS pending)
-- Vercel fallback: `https://catbcs.vercel.app`
+- Website: `https://catbcs.vercel.app`
 - Hugging Face Space: `https://huggingface.co/spaces/jeeveshrg/catbcs`
 
 Deployment files and exact setup steps live in [`docs/deployment.md`](docs/deployment.md).
@@ -219,13 +218,12 @@ Deployment files and exact setup steps live in [`docs/deployment.md`](docs/deplo
 cd web
 npm install
 cp .env.example .env.local
-# edit NEXT_PUBLIC_GRADIO_SPACE
 npm run dev
 ```
 
 The Vercel app reads `NEXT_PUBLIC_GRADIO_SPACE=jeeveshrg/catbcs` and calls
-the Hugging Face Space with `@gradio/client`. It does **not** download the full
-dataset, run training, or load model artifacts in Vercel.
+the Hugging Face Space REST API. It does **not** download the full dataset,
+run training, or load model artifacts in Vercel.
 
 ## Links
 

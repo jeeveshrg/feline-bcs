@@ -74,6 +74,6 @@ the repository public). Check every box; if one fails, fix it before shipping.
 - [ ] `web/` builds locally (`cd web && npm install && npm run build`).
 - [ ] Deployed to Vercel; hero, upload UI, result card, uncertainty, limitations,
       disclaimer, GitHub + model-card links all present.
-- [ ] Domain configured — primary `catbcs.app` (backups `catbcs.ai`, `felinebcs.com`).
-- [ ] If inference is wired, `NEXT_PUBLIC_INFERENCE_API_URL` points at a real
-      backend; otherwise the UI clearly shows it is a demo placeholder.
+- [ ] Public Vercel URL verified — `https://catbcs.vercel.app`.
+- [ ] `NEXT_PUBLIC_GRADIO_SPACE` points at the live Hugging Face Space and a
+      browser upload returns a prediction.
