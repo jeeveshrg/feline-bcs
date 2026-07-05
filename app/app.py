@@ -64,43 +64,54 @@ def analyze(img):
         return "Please upload an image.", {}, "", {}
     try:
         r = get_model().predict(img)
+        bcs = float(r["bcs"])
+        rd = int(r["bcs_rounded"])
+        group = str(r["group"])
+        group_clf = str(r["group_clf"])
+        group_clf_conf = float(r["group_clf_conf"])
+        group_agree = bool(r["group_agree"])
+        classifier_expected = float(r["classifier_expected"])
+        tta_std = float(r["tta_std"])
+        disagreement = float(r["disagreement"])
+        reject = bool(r["reject"])
+        prob9 = {str(k): float(v) for k, v in r["prob9"].items()}
+
+        # headline
+        head = f"## Estimated BCS: **{bcs} / 9**  →  {group}\n\n*{BCS_DESC[rd]}*"
+        # quality / reject warning
+        warn = []
+        if reject:
+            warn.append(f"🚩 **Low-confidence prediction** (regressor–classifier disagreement "
+                        f"{disagreement}, above reject threshold). The two model heads disagree "
+                        f"on this image — treat the score as unreliable. Try a clearer, side-on, "
+                        f"full-body photo.")
+        if tta_std > 0.6:
+            warn.append(f"⚠️ Prediction is unstable across image augmentations "
+                        f"(TTA std {tta_std}). Interpret with caution.")
+        warn_md = "\n\n".join(warn) if warn else "✅ Model heads agree; prediction is within normal confidence."
+        # probability distribution over 1-9
+        probs = {f"BCS {k}": v for k, v in prob9.items()}
+        detail = (f"- **Regressor:** {bcs}\n"
+                  f"- **Classifier expected value:** {classifier_expected}\n"
+                  f"- **Group (from BCS):** {group}\n"
+                  f"- **4-way classifier:** {group_clf} (confidence {group_clf_conf:.0%}, "
+                  f"{'agrees' if group_agree else 'disagrees'})\n"
+                  f"- **Disagreement:** {disagreement}  |  **TTA std:** {tta_std}")
+        api_result = {
+            "bcs": bcs,
+            "bcs_rounded": rd,
+            "group": group,
+            "group_classifier": group_clf,
+            "group_classifier_confidence": group_clf_conf,
+            "group_agree": group_agree,
+            "classifier_expected": classifier_expected,
+            "tta_std": tta_std,
+            "disagreement": disagreement,
+            "reject": reject,
+            "prob9": prob9,
+        }
     except Exception as exc:
         return model_unavailable_message(exc), {}, "", {"error": str(exc)}
-    bcs = r["bcs"]; rd = r["bcs_rounded"]
-    # headline
-    head = f"## Estimated BCS: **{bcs} / 9**  →  {r['group']}\n\n*{BCS_DESC[rd]}*"
-    # quality / reject warning
-    warn = []
-    if r["reject"]:
-        warn.append(f"🚩 **Low-confidence prediction** (regressor–classifier disagreement "
-                    f"{r['disagreement']}, above reject threshold). The two model heads disagree "
-                    f"on this image — treat the score as unreliable. Try a clearer, side-on, "
-                    f"full-body photo.")
-    if r["tta_std"] > 0.6:
-        warn.append(f"⚠️ Prediction is unstable across image augmentations "
-                    f"(TTA std {r['tta_std']}). Interpret with caution.")
-    warn_md = "\n\n".join(warn) if warn else "✅ Model heads agree; prediction is within normal confidence."
-    # probability distribution over 1-9
-    probs = {f"BCS {k}": v for k, v in r["prob9"].items()}
-    detail = (f"- **Regressor:** {bcs}\n"
-              f"- **Classifier expected value:** {r['classifier_expected']}\n"
-              f"- **Group (from BCS):** {r['group']}\n"
-              f"- **4-way classifier:** {r['group_clf']} (confidence {r['group_clf_conf']:.0%}, "
-              f"{'agrees' if r['group_agree'] else 'disagrees'})\n"
-              f"- **Disagreement:** {r['disagreement']}  |  **TTA std:** {r['tta_std']}")
-    api_result = {
-        "bcs": r["bcs"],
-        "bcs_rounded": r["bcs_rounded"],
-        "group": r["group"],
-        "group_classifier": r["group_clf"],
-        "group_classifier_confidence": r["group_clf_conf"],
-        "group_agree": r["group_agree"],
-        "classifier_expected": r["classifier_expected"],
-        "tta_std": r["tta_std"],
-        "disagreement": r["disagreement"],
-        "reject": r["reject"],
-        "prob9": {str(k): v for k, v in r["prob9"].items()},
-    }
     return head + "\n\n" + warn_md, probs, detail, api_result
 
 with gr.Blocks(title="FelineBCS") as demo:
@@ -117,7 +128,6 @@ with gr.Blocks(title="FelineBCS") as demo:
             out_detail = gr.Markdown()
             out_api = gr.JSON(visible=False)
     btn.click(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail, out_api], api_name="analyze")
-    inp.change(analyze, inputs=inp, outputs=[out_head, out_prob, out_detail, out_api], api_name=False)
     gr.Markdown(DISCLAIMER)
 
 if __name__ == "__main__":
